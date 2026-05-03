@@ -3,23 +3,13 @@
  * Never expose APPS_SCRIPT_SECRET to the browser.
  */
 
+import { callAppsScript } from './lib/apps-script.js';
+
 async function forwardToAppsScript(body) {
-  const url = process.env.APPS_SCRIPT_URL;
-  const secret = process.env.APPS_SCRIPT_SECRET;
-  if (!url || !secret) {
-    throw new Error('Missing APPS_SCRIPT_URL or APPS_SCRIPT_SECRET');
-  }
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...body, secret }),
-  });
-  const text = await res.text();
-  try {
-    return { ok: res.ok, status: res.status, data: JSON.parse(text) };
-  } catch {
-    return { ok: res.ok, status: res.status, data: { raw: text } };
-  }
+  const { action, payload } = body;
+  const data = await callAppsScript(action, payload);
+  const ok = !(data && data.ok === false);
+  return { ok, status: 200, data };
 }
 
 export default async function handler(req, res) {

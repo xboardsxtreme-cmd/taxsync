@@ -11,6 +11,7 @@ var SHEET_RATES = 'Rates';
 var SHEET_SALES = 'Sales';
 var SHEET_WEEKLY = 'WeeklyAlerts';
 var SHEET_REPORTS = 'Reports';
+var SHEET_OAUTH = 'OAuthTokens';
 
 var HEADERS = {};
 HEADERS[SHEET_RESTAURANTS] = [
@@ -82,6 +83,15 @@ HEADERS[SHEET_REPORTS] = [
   'url_pdf',
   'fecha_aprobacion',
 ];
+HEADERS[SHEET_OAUTH] = [
+  'restaurant_id',
+  'platform_id',
+  'access_token',
+  'refresh_token',
+  'expires_at',
+  'merchant_id',
+  'updated_at',
+];
 
 function doGet() {
   return ContentService.createTextOutput(
@@ -150,6 +160,8 @@ function routeAction(action, payload) {
       return updateReportStatus_(payload);
     case 'cronWeeklyAlerts':
       return cronWeeklyAlerts_(payload);
+    case 'upsertOAuthToken':
+      return upsertOAuthToken_(payload);
     default:
       return { ok: false, error: 'unknown_action' };
   }
@@ -165,7 +177,7 @@ function ensureWorkbook_() {
   if (!ss) {
     throw new Error('Open this script from the bound spreadsheet (Extensions → Apps Script).');
   }
-  [SHEET_RESTAURANTS, SHEET_RATES, SHEET_SALES, SHEET_WEEKLY, SHEET_REPORTS].forEach(function (name) {
+  [SHEET_RESTAURANTS, SHEET_RATES, SHEET_SALES, SHEET_WEEKLY, SHEET_REPORTS, SHEET_OAUTH].forEach(function (name) {
     var sh = ss.getSheetByName(name);
     if (!sh) {
       sh = ss.insertSheet(name);
@@ -504,4 +516,71 @@ function cronWeeklyAlerts_(payload) {
     message:
       'Stub: wire Resend + sales aggregation in WeeklyAlert module. Restaurants counted: ' + active.length,
   };
+}
+
+function mergePlataformasOAuth_(restaurantId, platformId) {
+  var sh = getSheet_(SHEET_RESTAURANTS);
+  var headers = findHeaderRow_(sh);
+  var ci = headers.indexOf('plataformas_activas');
+  if (ci < 0) return;
+  var data = sh.getDataRange().getValues();
+  for (var r = 1; r < data.length; r++) {
+    var o = rowToObj_(headers, data[r]);
+    if (String(o.id) !== String(restaurantId)) continue;
+    var raw = o.plataformas_activas;
+    var json = {};
+    try {
+      json = JSON.parse(String(raw || '{}'));
+    } catch (err) {
+      json = {};
+    }
+    if (!json.platforms) json.platforms = [];
+    if (json.pos && String(json.pos.id) === String(platformId)) {
+      json.pos.oauth_connected = true;
+      json.pos.connection_status = 'connected';
+      json.pos.oauth_connected_at = new Date().toISOString();
+    }
+    for (var i = 0; i < json.platforms.length; i++) {
+      if (String(json.platforms[i].id) === String(platformId)) {
+        json.platforms[i].connection_status = 'connected';
+        json.platforms[i].oauth_connected = true;
+        json.platforms[i].oauth_connected_at = new Date().toISOString();
+      }
+    }
+    sh.getRange(r + 1, ci + 1).setValue(JSON.stringify(json));
+    return;
+  }
+}
+
+function upsertOAuthToken_(p) {
+  if (!p || !p.restaurant_id || !p.platform_id) return { ok: false, error: 'missing_fields' };
+  var sh = getSheet_(SHEET_OAUTH);
+  var headers = findHeaderRow_(sh);
+  var key = [p.restaurant_id, p.platform_id].join('|');
+  var data = sh.getDataRange().getValues();
+  var found = -1;
+  for (var r = 1; r < data.length; r++) {
+    var o = rowToObj_(headers, data[r]);
+    if ([o.restaurant_id, o.platform_id].join('|') === key) {
+      found = r + 1;
+      break;
+    }
+  }
+  var row = headers.map(function (h) {
+    if (h === 'restaurant_id') return p.restaurant_id;
+    if (h === 'platform_id') return p.platform_id;
+    if (h === 'access_token') return p.access_token || '';
+    if (h === 'refresh_token') return p.refresh_token || '';
+    if (h === 'expires_at') return p.expires_at || '';
+    if (h === 'merchant_id') return p.merchant_id || '';
+    if (h === 'updated_at') return new Date().toISOString();
+    return '';
+  });
+  if (found > 0) {
+    sh.getRange(found, 1, found, row.length).setValues([row]);
+  } else {
+    sh.appendRow(row);
+  }
+  mergePlataformasOAuth_(p.restaurant_id, p.platform_id);
+  return { ok: true };
 }

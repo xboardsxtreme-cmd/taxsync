@@ -1,13 +1,12 @@
 /** POS and delivery options; business type filters which appear in steps 2–3. */
 
+/** POS: Toast, Clover, SpotOn only (all business types). */
+const POS_IDS = ['toast', 'clover', 'spoton'];
+
 export const POS_OPTIONS = [
   { id: 'toast', labelKey: 'posToast' },
   { id: 'clover', labelKey: 'posClover' },
-  { id: 'square', labelKey: 'posSquare' },
-  { id: 'lightspeed', labelKey: 'posLightspeed' },
-  { id: 'revel', labelKey: 'posRevel' },
-  { id: 'touchbistro', labelKey: 'posTouchbistro' },
-  { id: 'other', labelKey: 'posOther' },
+  { id: 'spoton', labelKey: 'posSpotOn' },
 ];
 
 export const PLATFORM_OPTIONS = [
@@ -29,15 +28,15 @@ export const BUSINESS_TYPES = [
   { id: 'other', labelKey: 'bizOther' },
 ];
 
-/** Which POS ids each business type may pick (fiscal logic unchanged). */
+/** Which POS ids each business type may pick — same three for every type. */
 const POS_BY_BIZ = {
-  restaurant: ['toast', 'clover', 'square', 'lightspeed', 'revel', 'touchbistro', 'other'],
-  retail: ['clover', 'square', 'lightspeed', 'revel', 'other'],
-  salon_spa: ['square', 'clover', 'lightspeed', 'other'],
-  food_truck: ['square', 'toast', 'clover', 'other'],
-  ecommerce: ['square', 'lightspeed', 'other'],
-  cannabis: ['clover', 'square', 'other'],
-  other: ['toast', 'clover', 'square', 'lightspeed', 'revel', 'touchbistro', 'other'],
+  restaurant: POS_IDS,
+  retail: POS_IDS,
+  salon_spa: POS_IDS,
+  food_truck: POS_IDS,
+  ecommerce: POS_IDS,
+  cannabis: POS_IDS,
+  other: POS_IDS,
 };
 
 /** Which delivery platform ids each business type may pick. */
@@ -52,7 +51,7 @@ const PLAT_BY_BIZ = {
 };
 
 export function posChoicesForBusiness(businessTypeId) {
-  const ids = POS_BY_BIZ[businessTypeId] || POS_BY_BIZ.other;
+  const ids = POS_BY_BIZ[businessTypeId] || POS_IDS;
   return POS_OPTIONS.filter((p) => ids.includes(p.id));
 }
 

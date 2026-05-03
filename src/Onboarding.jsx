@@ -61,6 +61,7 @@ export default function Onboarding() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [createdId, setCreatedId] = useState(null);
+  const [oauthConfigured, setOauthConfigured] = useState([]);
 
   const [businessType, setBusinessType] = useState('restaurant');
   const [nombre, setNombre] = useState('');
@@ -91,6 +92,14 @@ export default function Onboarding() {
     const allowed = new Set(platformChoices.map((p) => p.id));
     setPlatformRows((rows) => rows.filter((r) => allowed.has(r.id)));
   }, [businessType, platformChoices]);
+
+  useEffect(() => {
+    if (!createdId) return;
+    fetch('/api/oauth/meta')
+      .then((r) => r.json())
+      .then((d) => setOauthConfigured(Array.isArray(d.configured) ? d.configured : []))
+      .catch(() => setOauthConfigured([]));
+  }, [createdId]);
 
   const label = useCallback((key) => t.onboarding[key] || key, [t]);
 
@@ -482,6 +491,32 @@ export default function Onboarding() {
           <>
             <h2 className="display" style={{ fontSize: '1.2rem', marginTop: 0, color: 'var(--color-accent)' }}>{t.onboarding.doneTitle}</h2>
             <p style={{ color: 'var(--color-muted)' }}>{t.onboarding.doneBody}</p>
+            <h3 className="display" style={{ fontSize: '1.05rem', marginBottom: 8 }}>
+              {t.onboarding.oauthAfterSaveTitle}
+            </h3>
+            <p style={{ color: 'var(--color-muted)', fontSize: 14, marginTop: 0 }}>{t.onboarding.oauthAfterSaveBody}</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
+              {platformRows
+                .filter((r) => r.connection === 'oauth')
+                .map((r) => {
+                  const plat = PLATFORM_OPTIONS.find((p) => p.id === r.id);
+                  const name = plat ? label(plat.labelKey) : r.id;
+                  return (
+                    <div key={r.id} className="card" style={{ padding: '12px 14px' }}>
+                      {oauthConfigured.includes(r.id) ? (
+                        <a
+                          href={`${baseUrl}/api/oauth/start?provider=${encodeURIComponent(r.id)}&restaurant_id=${encodeURIComponent(createdId)}`}
+                          style={{ fontWeight: 600 }}
+                        >
+                          {t.onboarding.oauthConnect.replace('{name}', name)}
+                        </a>
+                      ) : (
+                        <span style={{ color: 'var(--color-muted)', fontSize: 14 }}>{t.onboarding.oauthConnectDisabled}</span>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
             <div className="card" style={{ padding: '12px 14px', marginBottom: 16, wordBreak: 'break-all', fontSize: 14 }}>
               <strong>{t.onboarding.yourLink}</strong>
               <br />
@@ -494,11 +529,9 @@ export default function Onboarding() {
           </>
         )}
 
-        {step < 5 || (step === 5 && !createdId) ? (
-          <p style={{ marginTop: 20, marginBottom: 0 }}>
-            <Link to="/">{t.nav.home}</Link>
-          </p>
-        ) : null}
+        <p style={{ marginTop: 20, marginBottom: 0 }}>
+          <Link to="/">{t.nav.home}</Link>
+        </p>
       </div>
     </main>
   );

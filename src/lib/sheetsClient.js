@@ -27,6 +27,11 @@ export function getSession() {
 
 export function setSession(obj) {
   sessionStorage.setItem('taxsync_session', JSON.stringify(obj));
+  try {
+    window.dispatchEvent(new CustomEvent('taxsync-session'));
+  } catch {
+    /* non-browser */
+  }
 }
 
 export function clearSession() {

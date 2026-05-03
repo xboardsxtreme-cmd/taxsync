@@ -15,6 +15,12 @@ export default function RestaurantLayout() {
     setTick((n) => n + 1);
   }, [id]);
 
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    window.addEventListener('taxsync-session', bump);
+    return () => window.removeEventListener('taxsync-session', bump);
+  }, []);
+
   function afterPin() {
     setTick((n) => n + 1);
   }
