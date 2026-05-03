@@ -11,9 +11,9 @@ export const L = {
       lang: 'Language',
     },
     home: {
-      title: 'Reconcile sales tax without touching your bank.',
+      title: 'Sales tax lives in its own bank account—not mixed with operations.',
       body:
-        'TaxSync calculates CDTFA prepayments and quarterly balances from your POS and delivery platforms. You keep funds in your own tax account and pay CDTFA directly.',
+        'TaxSync reads your POS and delivery platforms so you know what you owe. You keep tax money in a dedicated tax bank account at your institution. Prepayments follow a clear monthly cadence (we align them with the 24th), funded from that same tax account, and we prepare your quarterly CDTFA reporting package. CDTFA is paid from that tax account, so you are not paying sales tax out of your everyday operating balance.',
       ctaOnboard: 'Start onboarding',
       ctaLogin: 'Restaurant login',
       ctaLoginHint: 'After onboarding, open your unique /restaurant/{id} link and enter your 6-digit PIN.',
@@ -49,7 +49,8 @@ export const L = {
     reconciler: { title: 'Quarterly reconciler', stub: 'Accumulate / report modes by quarter month.' },
     reportGenerator: { title: 'Reports', stub: 'Prepayment and quarterly PDFs.' },
     weeklyAlert: { title: 'Weekly alerts', stub: 'Monday cron + Resend emails.' },
-    footer: 'TaxSync does not move money. Not tax or legal advice.',
+    footer:
+      'TaxSync does not hold your funds—amounts move from your designated tax bank account when you pay CDTFA. Not tax or legal advice.',
   },
   es: {
     brand: 'TaxSync',
@@ -61,9 +62,9 @@ export const L = {
       lang: 'Idioma',
     },
     home: {
-      title: 'Concilia sales tax sin tocar tu banco.',
+      title: 'El sales tax vive en su propia cuenta bancaria—no mezclado con operaciones.',
       body:
-        'TaxSync calcula prepagos CDTFA y el balance trimestral desde tu POS y plataformas de delivery. Tú mantienes los fondos en tu cuenta de impuestos y pagas al CDTFA directamente.',
+        'TaxSync lee tu POS y plataformas de delivery para que sepas cuánto debes. Mantienes el dinero de impuestos en una cuenta bancaria dedicada al tax en tu banco. Los prepagos siguen un calendario mensual claro (los alineamos con el día 24), saliendo de esa misma cuenta de impuestos, y preparamos tu paquete de reporte trimestral al CDTFA. El CDTFA se paga desde esa cuenta de tax, no desde el flujo operativo del día a día.',
       ctaOnboard: 'Comenzar registro',
       ctaLogin: 'Acceso restaurante',
       ctaLoginHint: 'Tras el registro, abre tu enlace único /restaurant/{id} e ingresa tu PIN de 6 dígitos.',
@@ -99,6 +100,7 @@ export const L = {
     reconciler: { title: 'Conciliador trimestral', stub: 'Modos acumular / reportar según el mes del quarter.' },
     reportGenerator: { title: 'Informes', stub: 'PDFs de prepago y trimestral.' },
     weeklyAlert: { title: 'Alertas semanales', stub: 'Cron los lunes + emails Resend.' },
-    footer: 'TaxSync no mueve dinero. No es asesoría fiscal ni legal.',
+    footer:
+      'TaxSync no custodia tus fondos: los montos salen de tu cuenta bancaria designada para impuestos cuando pagas al CDTFA. No es asesoría fiscal ni legal.',
   },
 };
