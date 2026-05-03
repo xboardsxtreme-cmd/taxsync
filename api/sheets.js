@@ -1,9 +1,12 @@
 /**
  * Proxies TaxSync actions to Google Apps Script web app (Code.gs).
  * Never expose APPS_SCRIPT_SECRET to the browser.
+ *
+ * GET /api/sheets?diag=1 — connectivity check. Prefer GET /api/gas-diag (no query) if this returns 405.
  */
 
 import { callAppsScript } from './lib/apps-script.js';
+import { diagnoseAppsScriptConnection } from './lib/apps-script-diag.js';
 
 async function forwardToAppsScript(body) {
   const { action, payload } = body;
@@ -15,11 +18,20 @@ async function forwardToAppsScript(body) {
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') {
     res.status(204).end();
+    return;
+  }
+
+  const urlStr = String(req.url || '');
+  const diagFromQuery = req.query && (req.query.diag === '1' || req.query.diag === 1);
+  const diagFromUrl = /[?&]diag=1(?:&|$)/.test(urlStr) || urlStr.includes('diag=1');
+  if (req.method === 'GET' && (diagFromQuery || diagFromUrl)) {
+    const out = await diagnoseAppsScriptConnection();
+    res.status(200).json(out);
     return;
   }
 
