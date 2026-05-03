@@ -13,7 +13,9 @@ export const L = {
     home: {
       title: 'Sales tax lives in its own bank account—not mixed with operations.',
       body:
-        'TaxSync reads your POS and delivery platforms so you know what you owe. You keep tax money in a dedicated tax bank account at your institution. Prepayments follow a clear monthly cadence (we align them with the 24th), funded from that same tax account, and we prepare your quarterly CDTFA reporting package. CDTFA is paid from that tax account, so you are not paying sales tax out of your everyday operating balance.',
+        'TaxSync reads your POS and delivery platforms so you know what you owe. You keep tax money in a dedicated sales-tax bank account at your institution, separate from operations. You should transfer accrued sales tax into that tax account at least once per week so funds do not stack up in your working account. Prepayments follow a clear monthly cadence (we align them with the 24th), funded from that same tax account, and we prepare your quarterly CDTFA reporting package. CDTFA is paid from that tax account, so you are not paying sales tax out of your everyday operating balance.',
+      bodyCadence:
+        'Weekly email summaries are the first cadence we ship. We can also show an estimated daily tax accrual on your dashboard (and optional nightly alerts) so owners who prefer to sweep the tax account every evening can do that—ask your tax preparer or support when you want that enabled.',
       ctaOnboard: 'Start onboarding',
       ctaLogin: 'Restaurant login',
       ctaLoginHint: 'After onboarding, open your unique /restaurant/{id} link and enter your 6-digit PIN.',
@@ -40,12 +42,13 @@ export const L = {
     onboarding: {
       title: 'Onboarding',
       step: 'Step',
-      step1Intro: 'Tell us about the business and how we should reach you.',
+      step1Intro:
+        'Tell us about the business and how we should reach you. Fields marked with * are required before you can continue.',
       step2Intro: 'Choose your point-of-sale system (one).',
       step3Intro: 'Select delivery or loyalty platforms you use. We show whether California sales tax is remitted to CDTFA by the platform.',
       step3RemitLegend: '✓ = platform remits tax to CDTFA in CA. ✗ = restaurant remains responsible for that portion.',
       step4Intro:
-        'Mark each platform’s status for Ismael’s review. For live OAuth (Square today; delivery partners as you enable them), you can also connect right after saving or anytime from the dashboard.',
+        'Set how each platform will send data (this is for Ismael’s review — it is not a live bank or OAuth login). “Will use OAuth” means you plan to connect later from the dashboard; it does not mean OAuth is already connected.',
       step4NoPlatforms: 'No delivery platforms selected — you can still finish. You can add platforms later with support.',
       next: 'Continue',
       back: 'Back',
@@ -59,7 +62,9 @@ export const L = {
       savePinWarning: 'If you lose your PIN, contact your tax preparer to reset it.',
       goToDashboard: 'Open restaurant login',
       fieldNombre: 'Restaurant name',
-      fieldBusinessType: 'Business type',
+      fieldBusinessType: 'Business category',
+      fieldBusinessTypeHelp:
+        'This is not your restaurant’s name above — choose the category that best describes your business (restaurant, retail, food truck, etc.). It only changes which POS and delivery options we show.',
       fieldDireccion: 'Street address',
       fieldCiudad: 'City',
       fieldZip: 'ZIP',
@@ -81,15 +86,22 @@ export const L = {
       remitYes: 'CDTFA remit ✓',
       remitNo: 'You remit ✗',
       statusLabel: 'Status',
-      status_pending: 'Pending',
-      status_connected: 'Connected ✓',
-      status_pdf_required: 'PDF required',
-      status_pdf_done: 'PDF on file',
-      btnConnect: 'Mark OAuth connected',
+      statusPending: 'Not linked yet',
+      statusOauthIntent: 'OAuth planned — not linked yet',
+      statusPdfRequired: 'PDF required',
+      statusPdfDone: 'PDF on file',
+      statusConnectedReal: 'Connected ✓ (OAuth completed)',
+      requiredMark: '*',
+      errStep1Summary: 'Please fill every required field marked with *.',
+      errAppsScriptHtml:
+        'Could not reach Google Apps Script as JSON. Check Vercel: APPS_SCRIPT_URL and APPS_SCRIPT_SECRET, then redeploy the Apps Script web app so the URL matches.',
+      errAppsScriptUnauthorized:
+        'Apps Script rejected the request: APPS_SCRIPT_SECRET in Vercel must match API_SECRET in the script’s project properties (Extensions → Apps Script → Project settings).',
+      btnOAuthPlanned: 'Will use OAuth (not linked yet)',
       btnUploadPdf: 'PDF workflow',
       btnPdfDone: 'PDF received',
       oauthNote:
-        'These buttons are for manual status. Use “Connect” links after you save (or from the dashboard) to run real OAuth where configured.',
+        'None of these buttons log in to DoorDash/Uber/etc. They only record your plan. Real OAuth happens after you save, using the Connect links on the next screen or in your dashboard.',
       errNombre: 'Please enter the restaurant name.',
       errAddress: 'Please complete address, city, and ZIP.',
       errTelefono: 'Please enter a phone number.',
@@ -98,6 +110,7 @@ export const L = {
       errPrepayment: 'Please answer the prepayment question.',
       errPos: 'Please select a POS.',
       errSave: 'Could not save. Check your connection and try again.',
+      errEstado: 'Please enter the state (e.g. CA).',
       bizRestaurant: 'Restaurant',
       bizRetail: 'Retail',
       bizSalonSpa: 'Salon / Spa',
@@ -157,7 +170,9 @@ export const L = {
     home: {
       title: 'El sales tax vive en su propia cuenta bancaria—no mezclado con operaciones.',
       body:
-        'TaxSync lee tu POS y plataformas de delivery para que sepas cuánto debes. Mantienes el dinero de impuestos en una cuenta bancaria dedicada al tax en tu banco. Los prepagos siguen un calendario mensual claro (los alineamos con el día 24), saliendo de esa misma cuenta de impuestos, y preparamos tu paquete de reporte trimestral al CDTFA. El CDTFA se paga desde esa cuenta de tax, no desde el flujo operativo del día a día.',
+        'TaxSync lee tu POS y plataformas de delivery para que sepas cuánto debes. Mantienes el dinero de impuestos en una cuenta bancaria dedicada al sales tax en tu banco, separada de operaciones. Debes transferir el impuesto acumulado a esa cuenta al menos una vez por semana para que no se quede en la cuenta operativa. Los prepagos siguen un calendario mensual claro (los alineamos con el día 24), saliendo de esa misma cuenta de impuestos, y preparamos tu paquete de reporte trimestral al CDTFA. El CDTFA se paga desde esa cuenta de tax, no desde el flujo operativo del día a día.',
+      bodyCadence:
+        'Lo primero son resúmenes semanales por email. También podemos mostrar un estimado diario de impuesto en tu panel (y alertas nocturnas opcionales) para quienes prefieren mover fondos cada noche—pídelo a tu preparador o soporte cuando quieras activarlo.',
       ctaOnboard: 'Comenzar registro',
       ctaLogin: 'Acceso restaurante',
       ctaLoginHint: 'Tras el registro, abre tu enlace único /restaurant/{id} e ingresa tu PIN de 6 dígitos.',
@@ -184,12 +199,13 @@ export const L = {
     onboarding: {
       title: 'Registro',
       step: 'Paso',
-      step1Intro: 'Datos del negocio y cómo contactarte.',
+      step1Intro:
+        'Datos del negocio y cómo contactarte. Los campos con * son obligatorios antes de continuar.',
       step2Intro: 'Elige tu sistema POS (una opción).',
       step3Intro: 'Selecciona plataformas de delivery o lealtad. Indicamos si en California la plataforma remite sales tax al CDTFA.',
       step3RemitLegend: '✓ = la plataforma remite al CDTFA en CA. ✗ = el restaurante sigue siendo responsable de esa parte.',
       step4Intro:
-        'Marca el estado de cada plataforma para revisión de Ismael. Para OAuth en vivo (Square hoy; delivery cuando lo habilites), puedes conectar justo después de guardar o en cualquier momento desde el panel.',
+        'Indica cómo enviará datos cada plataforma (para revisión de Ismael — no es un inicio de sesión OAuth real). “Usaré OAuth” significa que conectarás después desde el panel; no significa que OAuth ya esté conectado.',
       step4NoPlatforms: 'No elegiste plataformas de delivery — puedes terminar igual. Luego se pueden añadir con soporte.',
       next: 'Siguiente',
       back: 'Atrás',
@@ -203,7 +219,9 @@ export const L = {
       savePinWarning: 'Si pierdes el PIN, pide a tu preparador fiscal que lo restablezca.',
       goToDashboard: 'Ir al acceso del restaurante',
       fieldNombre: 'Nombre del restaurante',
-      fieldBusinessType: 'Tipo de negocio',
+      fieldBusinessType: 'Categoría del negocio',
+      fieldBusinessTypeHelp:
+        'No es el nombre del restaurante de arriba — elige la categoría que mejor describe tu negocio (restaurante, retail, food truck, etc.). Solo cambia qué opciones de POS y delivery mostramos.',
       fieldDireccion: 'Dirección',
       fieldCiudad: 'Ciudad',
       fieldZip: 'ZIP',
@@ -225,15 +243,22 @@ export const L = {
       remitYes: 'Remite CDTFA ✓',
       remitNo: 'Remites tú ✗',
       statusLabel: 'Estado',
-      status_pending: 'Pendiente',
-      status_connected: 'Conectado ✓',
-      status_pdf_required: 'PDF requerido',
-      status_pdf_done: 'PDF recibido',
-      btnConnect: 'Marcar OAuth conectado',
+      statusPending: 'Aún no enlazado',
+      statusOauthIntent: 'OAuth previsto — aún no enlazado',
+      statusPdfRequired: 'PDF requerido',
+      statusPdfDone: 'PDF recibido',
+      statusConnectedReal: 'Conectado ✓ (OAuth completado)',
+      requiredMark: '*',
+      errStep1Summary: 'Completa todos los campos obligatorios marcados con *.',
+      errAppsScriptHtml:
+        'No se pudo leer Google Apps Script como JSON. Revisa en Vercel: APPS_SCRIPT_URL y APPS_SCRIPT_SECRET, y vuelve a publicar el Web App del script para que la URL coincida.',
+      errAppsScriptUnauthorized:
+        'Apps Script rechazó la petición: APPS_SCRIPT_SECRET en Vercel debe coincidir con API_SECRET en las propiedades del proyecto del script (Extensiones → Apps Script → Ajustes del proyecto).',
+      btnOAuthPlanned: 'Usaré OAuth (aún no enlazado)',
       btnUploadPdf: 'Flujo con PDF',
       btnPdfDone: 'PDF recibido',
       oauthNote:
-        'Estos botones son para el estado manual. Usa los enlaces “Conectar” después de guardar (o desde el panel) para OAuth real donde esté configurado.',
+        'Ningún botón inicia sesión en DoorDash/Uber/etc.: solo registran tu plan. El OAuth real ocurre después de guardar, con los enlaces “Conectar” en la siguiente pantalla o en tu panel.',
       errNombre: 'Ingresa el nombre del restaurante.',
       errAddress: 'Completa dirección, ciudad y ZIP.',
       errTelefono: 'Ingresa un teléfono.',
@@ -242,6 +267,7 @@ export const L = {
       errPrepayment: 'Responde si aplica prepago mensual.',
       errPos: 'Selecciona un POS.',
       errSave: 'No se pudo guardar. Revisa la conexión e intenta de nuevo.',
+      errEstado: 'Ingresa el estado (ej. CA).',
       bizRestaurant: 'Restaurante',
       bizRetail: 'Retail',
       bizSalonSpa: 'Salón / Spa',

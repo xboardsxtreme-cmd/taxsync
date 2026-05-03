@@ -78,7 +78,10 @@ function Home() {
       <h1 className="display" style={{ fontSize: 'clamp(1.6rem, 5vw, 2rem)', lineHeight: 1.2, marginBottom: 12 }}>
         {t.home.title}
       </h1>
-      <p style={{ color: 'var(--color-muted)', fontSize: '1.02rem', marginBottom: 24 }}>{t.home.body}</p>
+      <p style={{ color: 'var(--color-muted)', fontSize: '1.02rem', marginBottom: 16 }}>{t.home.body}</p>
+      {t.home.bodyCadence ? (
+        <p style={{ color: 'var(--color-muted)', fontSize: '1.02rem', marginBottom: 24 }}>{t.home.bodyCadence}</p>
+      ) : null}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 320 }}>
         <Link
           to="/onboarding"

@@ -8,7 +8,8 @@ import { callAppsScript } from './lib/apps-script.js';
 async function forwardToAppsScript(body) {
   const { action, payload } = body;
   const data = await callAppsScript(action, payload);
-  const ok = !(data && data.ok === false);
+  const errStr = data && typeof data.error === 'string' ? data.error : '';
+  const ok = Boolean(data && data.ok !== false && !errStr);
   return { ok, status: 200, data };
 }
 

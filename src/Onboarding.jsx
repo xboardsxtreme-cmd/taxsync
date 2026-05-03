@@ -79,6 +79,7 @@ export default function Onboarding() {
 
   const [platformRows, setPlatformRows] = useState([]);
   const [platformStatus, setPlatformStatus] = useState({});
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const posChoices = useMemo(() => posChoicesForBusiness(businessType), [businessType]);
   const platformChoices = useMemo(() => platformChoicesForBusiness(businessType), [businessType]);
@@ -102,6 +103,36 @@ export default function Onboarding() {
   }, [createdId]);
 
   const label = useCallback((key) => t.onboarding[key] || key, [t]);
+
+  function clearFieldError(key) {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function borderFor(key) {
+    return fieldErrors[key] ? '0.5px solid var(--color-alert)' : '0.5px solid var(--color-border)';
+  }
+
+  function step4StatusLabel(st) {
+    switch (st) {
+      case 'pending':
+        return t.onboarding.statusPending;
+      case 'oauth_intent':
+        return t.onboarding.statusOauthIntent;
+      case 'pdf_required':
+        return t.onboarding.statusPdfRequired;
+      case 'pdf_done':
+        return t.onboarding.statusPdfDone;
+      case 'connected':
+        return t.onboarding.statusOauthIntent;
+      default:
+        return st;
+    }
+  }
 
   function togglePlatform(id) {
     setPlatformRows((rows) => {
@@ -127,18 +158,46 @@ export default function Onboarding() {
     setPlatformStatus((s) => ({ ...s, [id]: value }));
   }
 
+  function formatSaveError(errCode, hint) {
+    if (errCode === 'invalid_response') {
+      let msg = t.onboarding.errAppsScriptHtml;
+      if (hint) msg = `${msg} ${hint}`;
+      return msg;
+    }
+    if (errCode === 'missing_fields') return t.onboarding.errStep1Summary;
+    if (errCode === 'unauthorized') return t.onboarding.errAppsScriptUnauthorized;
+    return errCode || t.onboarding.errSave;
+  }
+
+  /** @returns {{ fields: Record<string, boolean>, message: string } | null} */
   function validateStep1() {
-    if (!nombre.trim()) return t.onboarding.errNombre;
-    if (!direccion.trim() || !ciudad.trim() || !zip.trim()) return t.onboarding.errAddress;
-    if (!telefono.trim()) return t.onboarding.errTelefono;
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return t.onboarding.errEmail;
-    if (pin.replace(/\D/g, '').length !== 6) return t.onboarding.errPin;
-    if (prepaymentRequired === null) return t.onboarding.errPrepayment;
-    return null;
+    const fields = {};
+    if (!nombre.trim()) fields.nombre = true;
+    if (!direccion.trim()) fields.direccion = true;
+    if (!ciudad.trim()) fields.ciudad = true;
+    if (!zip.trim()) fields.zip = true;
+    if (!String(estado).trim()) fields.estado = true;
+    if (!telefono.trim()) fields.telefono = true;
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = true;
+    if (pin.replace(/\D/g, '').length !== 6) fields.pin = true;
+    if (prepaymentRequired === null) fields.prepayment = true;
+    const keys = Object.keys(fields);
+    if (keys.length === 0) {
+      setFieldErrors({});
+      return null;
+    }
+    return { fields, message: t.onboarding.errStep1Summary };
   }
 
   async function handleSubmit() {
     setSubmitError('');
+    const step1 = validateStep1();
+    if (step1) {
+      setFieldErrors(step1.fields);
+      setSubmitError(step1.message);
+      setStep(1);
+      return;
+    }
     const posMeta = POS_OPTIONS.find((p) => p.id === posId);
     const posLabel = posMeta ? label(posMeta.labelKey) : posId;
     const plataformas_activas = {
@@ -171,14 +230,19 @@ export default function Onboarding() {
         pos: posLabel,
         plataformas_activas,
       });
-      if (!res.id || res.ok === false) {
-        setSubmitError(res.error || t.onboarding.errSave);
+      if (!res.id || res.ok === false || res.error) {
+        setSubmitError(formatSaveError(res.error, res.hint));
         return;
       }
       setCreatedId(res.id);
       setStep(5);
     } catch (e) {
-      setSubmitError(e?.data?.error || e?.message || t.onboarding.errSave);
+      const d = e?.data || {};
+      const msg =
+        d.error === 'invalid_response' || d.error
+          ? formatSaveError(d.error, d.hint)
+          : d.hint || e?.message || t.onboarding.errSave;
+      setSubmitError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -197,10 +261,29 @@ export default function Onboarding() {
         {step === 1 && (
           <>
             <p style={{ color: 'var(--color-muted)', marginTop: 0 }}>{t.onboarding.step1Intro}</p>
-            <label style={{ fontSize: 14, fontWeight: 600 }}>{t.onboarding.fieldNombre}</label>
-            <input style={field} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="organization" />
+            {submitError ? (
+              <p style={{ color: 'var(--color-alert)', fontSize: 14, marginTop: 0 }} role="alert">
+                {submitError}
+              </p>
+            ) : null}
+            <label style={{ fontSize: 14, fontWeight: 600 }}>
+              {t.onboarding.fieldNombre} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+            </label>
+            <input
+              style={{ ...field, border: borderFor('nombre') }}
+              value={nombre}
+              onChange={(e) => {
+                clearFieldError('nombre');
+                setNombre(e.target.value);
+              }}
+              autoComplete="organization"
+              aria-invalid={fieldErrors.nombre || undefined}
+            />
 
-            <label style={{ fontSize: 14, fontWeight: 600 }}>{t.onboarding.fieldBusinessType}</label>
+            <label style={{ fontSize: 14, fontWeight: 600, display: 'block', marginTop: 4 }}>
+              {t.onboarding.fieldBusinessType} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+            </label>
+            <p style={{ fontSize: 13, color: 'var(--color-muted)', marginTop: 0, marginBottom: 8 }}>{t.onboarding.fieldBusinessTypeHelp}</p>
             <select style={field} value={businessType} onChange={(e) => setBusinessType(e.target.value)}>
               {BUSINESS_TYPES.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -209,46 +292,144 @@ export default function Onboarding() {
               ))}
             </select>
 
-            <label style={{ fontSize: 14, fontWeight: 600 }}>{t.onboarding.fieldDireccion}</label>
-            <input style={field} value={direccion} onChange={(e) => setDireccion(e.target.value)} autoComplete="street-address" />
+            <label style={{ fontSize: 14, fontWeight: 600 }}>
+              {t.onboarding.fieldDireccion} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+            </label>
+            <input
+              style={{ ...field, border: borderFor('direccion') }}
+              value={direccion}
+              onChange={(e) => {
+                clearFieldError('direccion');
+                setDireccion(e.target.value);
+              }}
+              autoComplete="street-address"
+              aria-invalid={fieldErrors.direccion || undefined}
+            />
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px', gap: 10 }}>
               <div>
-                <label style={{ fontSize: 14, fontWeight: 600 }}>{t.onboarding.fieldCiudad}</label>
-                <input style={{ ...field, marginBottom: 0 }} value={ciudad} onChange={(e) => setCiudad(e.target.value)} />
+                <label style={{ fontSize: 14, fontWeight: 600 }}>
+                  {t.onboarding.fieldCiudad} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+                </label>
+                <input
+                  style={{ ...field, marginBottom: 0, border: borderFor('ciudad') }}
+                  value={ciudad}
+                  onChange={(e) => {
+                    clearFieldError('ciudad');
+                    setCiudad(e.target.value);
+                  }}
+                  aria-invalid={fieldErrors.ciudad || undefined}
+                />
               </div>
               <div>
-                <label style={{ fontSize: 14, fontWeight: 600 }}>{t.onboarding.fieldZip}</label>
-                <input style={{ ...field, marginBottom: 0 }} value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" />
+                <label style={{ fontSize: 14, fontWeight: 600 }}>
+                  {t.onboarding.fieldZip} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+                </label>
+                <input
+                  style={{ ...field, marginBottom: 0, border: borderFor('zip') }}
+                  value={zip}
+                  onChange={(e) => {
+                    clearFieldError('zip');
+                    setZip(e.target.value);
+                  }}
+                  inputMode="numeric"
+                  aria-invalid={fieldErrors.zip || undefined}
+                />
               </div>
             </div>
-            <label style={{ fontSize: 14, fontWeight: 600, display: 'block', marginTop: 12 }}>{t.onboarding.fieldEstado}</label>
-            <input style={field} value={estado} onChange={(e) => setEstado(e.target.value)} maxLength={2} />
-
-            <label style={{ fontSize: 14, fontWeight: 600 }}>{t.onboarding.fieldTelefono}</label>
-            <input style={field} value={telefono} onChange={(e) => setTelefono(e.target.value)} type="tel" autoComplete="tel" />
-
-            <label style={{ fontSize: 14, fontWeight: 600 }}>{t.onboarding.fieldEmail}</label>
-            <input style={field} value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" />
-
-            <label style={{ fontSize: 14, fontWeight: 600 }}>{t.onboarding.fieldPin}</label>
+            <label style={{ fontSize: 14, fontWeight: 600, display: 'block', marginTop: 12 }}>
+              {t.onboarding.fieldEstado} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+            </label>
             <input
-              style={{ ...field, letterSpacing: '0.25em' }}
+              style={{ ...field, border: borderFor('estado') }}
+              value={estado}
+              onChange={(e) => {
+                clearFieldError('estado');
+                setEstado(e.target.value);
+              }}
+              maxLength={2}
+              aria-invalid={fieldErrors.estado || undefined}
+            />
+
+            <label style={{ fontSize: 14, fontWeight: 600 }}>
+              {t.onboarding.fieldTelefono} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+            </label>
+            <input
+              style={{ ...field, border: borderFor('telefono') }}
+              value={telefono}
+              onChange={(e) => {
+                clearFieldError('telefono');
+                setTelefono(e.target.value);
+              }}
+              type="tel"
+              autoComplete="tel"
+              aria-invalid={fieldErrors.telefono || undefined}
+            />
+
+            <label style={{ fontSize: 14, fontWeight: 600 }}>
+              {t.onboarding.fieldEmail} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+            </label>
+            <input
+              style={{ ...field, border: borderFor('email') }}
+              value={email}
+              onChange={(e) => {
+                clearFieldError('email');
+                setEmail(e.target.value);
+              }}
+              type="email"
+              autoComplete="email"
+              aria-invalid={fieldErrors.email || undefined}
+            />
+
+            <label style={{ fontSize: 14, fontWeight: 600 }}>
+              {t.onboarding.fieldPin} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+            </label>
+            <input
+              style={{ ...field, letterSpacing: '0.25em', border: borderFor('pin') }}
               value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onChange={(e) => {
+                clearFieldError('pin');
+                setPin(e.target.value.replace(/\D/g, '').slice(0, 6));
+              }}
               inputMode="numeric"
               maxLength={6}
               autoComplete="new-password"
+              aria-invalid={fieldErrors.pin || undefined}
             />
 
-            <fieldset style={{ border: '0.5px solid var(--color-border)', borderRadius: 10, padding: '12px 14px', margin: '0 0 16px' }}>
-              <legend style={{ fontSize: 14, fontWeight: 600, padding: '0 6px' }}>{t.onboarding.fieldPrepayment}</legend>
+            <fieldset
+              style={{
+                border: borderFor('prepayment'),
+                borderRadius: 10,
+                padding: '12px 14px',
+                margin: '0 0 16px',
+              }}
+            >
+              <legend style={{ fontSize: 14, fontWeight: 600, padding: '0 6px' }}>
+                {t.onboarding.fieldPrepayment} <span style={{ color: 'var(--color-alert)' }}>{t.onboarding.requiredMark}</span>
+              </legend>
               <label style={{ display: 'flex', gap: 8, marginBottom: 8, cursor: 'pointer' }}>
-                <input type="radio" name="prep" checked={prepaymentRequired === true} onChange={() => setPrepaymentRequired(true)} />
+                <input
+                  type="radio"
+                  name="prep"
+                  checked={prepaymentRequired === true}
+                  onChange={() => {
+                    clearFieldError('prepayment');
+                    setPrepaymentRequired(true);
+                  }}
+                />
                 {t.onboarding.prepaymentYes}
               </label>
               <label style={{ display: 'flex', gap: 8, cursor: 'pointer' }}>
-                <input type="radio" name="prep" checked={prepaymentRequired === false} onChange={() => setPrepaymentRequired(false)} />
+                <input
+                  type="radio"
+                  name="prep"
+                  checked={prepaymentRequired === false}
+                  onChange={() => {
+                    clearFieldError('prepayment');
+                    setPrepaymentRequired(false);
+                  }}
+                />
                 {t.onboarding.prepaymentNo}
               </label>
             </fieldset>
@@ -257,9 +438,10 @@ export default function Onboarding() {
               type="button"
               style={btnPrimary}
               onClick={() => {
-                const err = validateStep1();
-                if (err) {
-                  setSubmitError(err);
+                const v = validateStep1();
+                if (v) {
+                  setFieldErrors(v.fields);
+                  setSubmitError(v.message);
                   return;
                 }
                 setSubmitError('');
@@ -399,14 +581,16 @@ export default function Onboarding() {
                   return (
                     <div key={row.id} className="card" style={{ padding: '12px 14px' }}>
                       <div style={{ fontWeight: 600, marginBottom: 8 }}>{plat ? label(plat.labelKey) : row.id}</div>
-                      <div style={{ fontSize: 13, marginBottom: 10, color: 'var(--color-muted)' }}>{t.onboarding.statusLabel}: {label(`status_${st}`)}</div>
+                      <div style={{ fontSize: 13, marginBottom: 10, color: 'var(--color-muted)' }}>
+                        {t.onboarding.statusLabel}: {step4StatusLabel(st)}
+                      </div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                         <button
                           type="button"
                           style={{ ...btnSecondary, width: 'auto', padding: '8px 12px', fontSize: 14 }}
-                          onClick={() => setStatus(row.id, 'connected')}
+                          onClick={() => setStatus(row.id, 'oauth_intent')}
                         >
-                          {t.onboarding.btnConnect}
+                          {t.onboarding.btnOAuthPlanned}
                         </button>
                         <button
                           type="button"
@@ -453,6 +637,9 @@ export default function Onboarding() {
               </li>
               <li>
                 {ciudad}, {estado} {zip} — {direccion}
+              </li>
+              <li>
+                <strong>{t.onboarding.fieldTelefono}:</strong> {telefono.trim() || '—'}
               </li>
               <li>
                 <strong>{t.onboarding.fieldEmail}:</strong> {email}

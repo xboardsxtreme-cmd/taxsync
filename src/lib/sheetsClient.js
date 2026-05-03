@@ -8,7 +8,7 @@ export async function sheetsAction(action, payload = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || res.statusText || 'Request failed');
+    const err = new Error(data.error || data.hint || res.statusText || 'Request failed');
     err.status = res.status;
     err.data = data;
     throw err;
