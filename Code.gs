@@ -1,5 +1,9 @@
 /**
  * TaxSync — Google Apps Script backend
+ *
+ * Use a script BOUND to this spreadsheet: open the Sheet → Extensions → Apps Script → paste here.
+ * The grid stays empty until you run setup once: TaxSync menu → "Crear pestañas…", or run setupTaxSyncSheets in the editor.
+ *
  * Deploy as Web app: Execute as Me, Anyone (anonymous) can access
  * Script properties (Project Settings → Script properties):
  *   API_SECRET — same as Vercel APPS_SCRIPT_SECRET
@@ -167,7 +171,15 @@ function routeAction(action, payload) {
   }
 }
 
-/** One-time menu: Extensions → TaxSync → Setup sheets */
+/** Adds a menu on the spreadsheet so you can create tabs + row-1 headers without the editor. */
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('TaxSync')
+    .addItem('Crear pestañas y encabezados (Setup sheets)', 'setupTaxSyncSheets')
+    .addToUi();
+}
+
+/** Creates the six tabs and HEADER row — run once from the editor or from the TaxSync menu in the Sheet. */
 function setupTaxSyncSheets() {
   ensureWorkbook_();
 }
